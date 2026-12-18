@@ -1,0 +1,7 @@
+coverage:
+  paths:
+    - "*.out"
+  acceptable: 40%
+comment:
+  if: is_pull_request
+  deletePrevious: true
