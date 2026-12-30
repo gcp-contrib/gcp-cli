@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	secretmanager "cloud.google.com/go/secretmanager/apiv1"
@@ -44,8 +45,13 @@ func Secrets(names ...string) cli.ValueSourceChain {
 
 // Lookup retrieves the secret value from Google Cloud Secret Manager.
 // It returns the secret payload and a boolean indicating whether retrieval succeeded.
+// An error is logged as a warning, unless the name is empty.
 func (f *ValueSource) Lookup() (string, bool) {
 	value, err := f.Fetch(context.Background())
+	if err != nil && f.Name != "" {
+		slog.Warn("gcpsm: the secret has not been read", slog.Any("error", err))
+	}
+
 	return value, err == nil
 }
 

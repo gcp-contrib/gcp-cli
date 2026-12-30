@@ -44,7 +44,7 @@ If you have multiple secrets you want to check as fallbacks, use the `gcpsm.Secr
 
 ### Fetching with an Error
 
-`Lookup` only says whether the secret was read. To set a timeout, or to know why a read failed, call `Fetch`, for example to read the secret again while the application runs:
+`Lookup` only says whether the secret was read, and logs why a read failed as a warning, with `log/slog`. To set a timeout, or to get the error, call `Fetch`, for example to read the secret again while the application runs:
 
 ```go
 ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
