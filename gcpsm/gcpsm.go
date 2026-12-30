@@ -45,11 +45,16 @@ func Secrets(names ...string) cli.ValueSourceChain {
 // Lookup retrieves the secret value from Google Cloud Secret Manager.
 // It returns the secret payload and a boolean indicating whether retrieval succeeded.
 func (f *ValueSource) Lookup() (string, bool) {
-	ctx := context.Background()
+	value, err := f.Fetch(context.Background())
+	return value, err == nil
+}
 
+// Fetch retrieves the secret value from Google Cloud Secret Manager, as Lookup
+// does, within the context, and returns the error when retrieval fails.
+func (f *ValueSource) Fetch(ctx context.Context) (string, error) {
 	resourceName, location, err := resolveSecretVersionName(ctx, f.Name, gcp.ResolveProjectID)
 	if err != nil {
-		return "", false
+		return "", err
 	}
 
 	var opts []option.ClientOption
@@ -60,18 +65,21 @@ func (f *ValueSource) Lookup() (string, bool) {
 
 	client, err := secretmanager.NewClient(ctx, opts...)
 	if err != nil {
-		return "", false
+		return "", fmt.Errorf("gcpsm: create client: %w", err)
 	}
 	defer client.Close()
 
 	resp, err := client.AccessSecretVersion(ctx, &secretmanagerpb.AccessSecretVersionRequest{
 		Name: resourceName,
 	})
-	if err != nil || resp.GetPayload() == nil {
-		return "", false
+	if err != nil {
+		return "", fmt.Errorf("gcpsm: access %q: %w", resourceName, err)
+	}
+	if resp.GetPayload() == nil {
+		return "", fmt.Errorf("gcpsm: access %q: no payload", resourceName)
 	}
 
-	return string(resp.GetPayload().GetData()), true
+	return string(resp.GetPayload().GetData()), nil
 }
 
 // String returns a string representation of the ValueSource.

@@ -30,6 +30,17 @@ If you have multiple GCS objects you want to check as fallbacks, use the `gcpgcs
 }
 ```
 
+### Fetching with an Error
+
+`Lookup` only says whether the object was read. To set a timeout, or to know why a read failed, call `Fetch`, for example to read the object again while the application runs:
+
+```go
+ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+defer cancel()
+
+value, err := gcpgcs.Object("my-bucket", "config.json").Fetch(ctx)
+```
+
 ### Custom GCP Configuration
 
 You can pass standard `google.golang.org/api/option.ClientOption` values to configure the underlying Cloud Storage client (e.g., custom credentials or custom endpoint).

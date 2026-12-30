@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 
+	"cloud.google.com/go/storage"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 	"github.com/urfave/cli/v3"
@@ -129,6 +130,33 @@ var _ = Describe("ValueSource", func() {
 			val, ok = empty.Lookup()
 			Expect(ok).To(BeFalse())
 			Expect(val).To(BeEmpty())
+		})
+
+		It("fetches the content, or the error that stopped it", func(ctx SpecContext) {
+			opts := []option.ClientOption{
+				option.WithEndpoint(ts.URL + "/storage/v1/"),
+				option.WithoutAuthentication(),
+			}
+
+			val, err := gcpgcs.Object("my-bucket", "path/to/config.json", opts...).Fetch(ctx)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(val).To(Equal(`{"db_host":"localhost","db_port":5432}`))
+
+			val, err = gcpgcs.Object("my-bucket", "missing.json", opts...).Fetch(ctx)
+			Expect(err).To(MatchError(storage.ErrObjectNotExist))
+			Expect(err).To(MatchError(ContainSubstring("gs://my-bucket/missing.json")))
+			Expect(val).To(BeEmpty())
+
+			_, err = gcpgcs.Object("", "config.json").Fetch(ctx)
+			Expect(err).To(MatchError(ContainSubstring("gcpgcs: ")))
+		})
+
+		It("stops fetching when the context is done", func(ctx SpecContext) {
+			canceled, cancel := context.WithCancel(ctx)
+			cancel()
+
+			_, err := gcpgcs.Object("my-bucket", "path/to/config.json", option.WithEndpoint(ts.URL+"/storage/v1/"), option.WithoutAuthentication()).Fetch(canceled)
+			Expect(err).To(MatchError(context.Canceled))
 		})
 
 		It("populates a urfave/cli/v3 flag via ValueSourceChain", func() {

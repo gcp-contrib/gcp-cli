@@ -2,6 +2,7 @@ package gcpgcs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/url"
@@ -53,30 +54,35 @@ func Objects(uris ...string) cli.ValueSourceChain {
 // Lookup retrieves the object content from Google Cloud Storage.
 // It returns the object content as a string and a boolean indicating whether retrieval succeeded.
 func (f *ValueSource) Lookup() (string, bool) {
-	if f.Bucket == "" || f.Object == "" {
-		return "", false
-	}
+	value, err := f.Fetch(context.Background())
+	return value, err == nil
+}
 
-	ctx := context.Background()
+// Fetch retrieves the object content from Google Cloud Storage, as Lookup does,
+// within the context, and returns the error when retrieval fails.
+func (f *ValueSource) Fetch(ctx context.Context) (string, error) {
+	if f.Bucket == "" || f.Object == "" {
+		return "", errors.New("gcpgcs: empty bucket or object name")
+	}
 
 	client, err := storage.NewClient(ctx, f.Options...)
 	if err != nil {
-		return "", false
+		return "", fmt.Errorf("gcpgcs: create client: %w", err)
 	}
 	defer client.Close()
 
 	reader, err := client.Bucket(f.Bucket).Object(f.Object).NewReader(ctx)
 	if err != nil {
-		return "", false
+		return "", fmt.Errorf("gcpgcs: open %q: %w", f, err)
 	}
 	defer reader.Close()
 
 	data, err := io.ReadAll(reader)
 	if err != nil {
-		return "", false
+		return "", fmt.Errorf("gcpgcs: read %q: %w", f, err)
 	}
 
-	return string(data), true
+	return string(data), nil
 }
 
 // String returns a string representation of the ValueSource.

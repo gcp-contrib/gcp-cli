@@ -42,6 +42,17 @@ If you have multiple secrets you want to check as fallbacks, use the `gcpsm.Secr
 }
 ```
 
+### Fetching with an Error
+
+`Lookup` only says whether the secret was read. To set a timeout, or to know why a read failed, call `Fetch`, for example to read the secret again while the application runs:
+
+```go
+ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+defer cancel()
+
+value, err := gcpsm.Secret("my-app-api-key").Fetch(ctx)
+```
+
 ### Custom GCP Configuration
 
 You can pass standard `google.golang.org/api/option.ClientOption` values to configure the underlying Secret Manager client (e.g., custom credentials or custom endpoint).
