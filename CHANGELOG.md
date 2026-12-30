@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/gcp-contrib/gcp-cli/compare/v0.2.0...v0.3.0) (2026-12-30)
+
+
+### Features
+
+* log why Lookup has not read a value ([#7](https://github.com/gcp-contrib/gcp-cli/issues/7)) ([79e8327](https://github.com/gcp-contrib/gcp-cli/commit/79e832702e5bc44f11964b92ad59cba195d410be))
+
 ## [0.2.0](https://github.com/gcp-contrib/gcp-cli/compare/v0.1.0...v0.2.0) (2026-12-30)
 
 
