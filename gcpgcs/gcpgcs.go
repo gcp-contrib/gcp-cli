@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/url"
 	"strings"
 
@@ -53,8 +54,13 @@ func Objects(uris ...string) cli.ValueSourceChain {
 
 // Lookup retrieves the object content from Google Cloud Storage.
 // It returns the object content as a string and a boolean indicating whether retrieval succeeded.
+// An error is logged as a warning, unless the name is empty.
 func (f *ValueSource) Lookup() (string, bool) {
 	value, err := f.Fetch(context.Background())
+	if err != nil && f.Bucket != "" && f.Object != "" {
+		slog.Warn("gcpgcs: the object has not been read", slog.Any("error", err))
+	}
+
 	return value, err == nil
 }
 

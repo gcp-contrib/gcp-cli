@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	parametermanager "cloud.google.com/go/parametermanager/apiv1"
@@ -44,8 +45,13 @@ func Parameters(names ...string) cli.ValueSourceChain {
 
 // Lookup retrieves and renders the parameter value from Google Cloud Parameter Manager.
 // It returns the rendered parameter payload and a boolean indicating whether retrieval succeeded.
+// An error is logged as a warning, unless the name is empty.
 func (f *ValueSource) Lookup() (string, bool) {
 	value, err := f.Fetch(context.Background())
+	if err != nil && f.Name != "" {
+		slog.Warn("gcppm: the parameter has not been read", slog.Any("error", err))
+	}
+
 	return value, err == nil
 }
 

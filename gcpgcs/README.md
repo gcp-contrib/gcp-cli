@@ -32,7 +32,7 @@ If you have multiple GCS objects you want to check as fallbacks, use the `gcpgcs
 
 ### Fetching with an Error
 
-`Lookup` only says whether the object was read. To set a timeout, or to know why a read failed, call `Fetch`, for example to read the object again while the application runs:
+`Lookup` only says whether the object was read, and logs why a read failed as a warning, with `log/slog`. To set a timeout, or to get the error, call `Fetch`, for example to read the object again while the application runs:
 
 ```go
 ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
