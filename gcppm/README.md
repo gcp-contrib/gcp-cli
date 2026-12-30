@@ -42,6 +42,17 @@ If you have multiple parameters you want to check as fallbacks, use the `gcppm.P
 }
 ```
 
+### Fetching with an Error
+
+`Lookup` only says whether the parameter was read. To set a timeout, or to know why a read failed, call `Fetch`, for example to read the parameter again while the application runs:
+
+```go
+ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+defer cancel()
+
+value, err := gcppm.Parameter("prod-db-password").Fetch(ctx)
+```
+
 ### Custom GCP Configuration
 
 You can pass standard `google.golang.org/api/option.ClientOption` values to configure the underlying Parameter Manager client (e.g., custom credentials or custom endpoint).

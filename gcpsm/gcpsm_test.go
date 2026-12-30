@@ -174,6 +174,29 @@ var _ = Describe("ValueSource", func() {
 			Expect(val).To(BeEmpty())
 		})
 
+		It("fetches the value, or the error that stopped it", func(ctx SpecContext) {
+			val, err := gcpsm.Secret("bare-key", newClientOpts()...).Fetch(ctx)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(val).To(Equal("bare-secret"))
+
+			val, err = gcpsm.Secret("does-not-exist", newClientOpts()...).Fetch(ctx)
+			Expect(status.Code(err)).To(Equal(codes.NotFound))
+			Expect(err).To(MatchError(ContainSubstring("does-not-exist")))
+			Expect(val).To(BeEmpty())
+
+			_, err = gcpsm.Secret("", newClientOpts()...).Fetch(ctx)
+			Expect(err).To(MatchError(ContainSubstring("gcpsm: ")))
+		})
+
+		It("stops fetching when the context is done", func(ctx SpecContext) {
+			canceled, cancel := context.WithCancel(ctx)
+			cancel()
+
+			_, err := gcpsm.Secret("bare-key", newClientOpts()...).Fetch(canceled)
+			Expect(err).To(HaveOccurred())
+			Expect(status.Code(err)).To(Equal(codes.Canceled))
+		})
+
 		It("populates a urfave/cli/v3 flag via ValueSourceChain", func() {
 			var resolved string
 			cmd := &cli.Command{

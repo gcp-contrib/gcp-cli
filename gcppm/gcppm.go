@@ -45,11 +45,17 @@ func Parameters(names ...string) cli.ValueSourceChain {
 // Lookup retrieves and renders the parameter value from Google Cloud Parameter Manager.
 // It returns the rendered parameter payload and a boolean indicating whether retrieval succeeded.
 func (f *ValueSource) Lookup() (string, bool) {
-	ctx := context.Background()
+	value, err := f.Fetch(context.Background())
+	return value, err == nil
+}
 
+// Fetch retrieves and renders the parameter value from Google Cloud Parameter
+// Manager, as Lookup does, within the context, and returns the error when
+// retrieval fails.
+func (f *ValueSource) Fetch(ctx context.Context) (string, error) {
 	resourceName, location, err := resolveParameterVersionName(ctx, f.Name, gcp.ResolveProjectID)
 	if err != nil {
-		return "", false
+		return "", err
 	}
 
 	var opts []option.ClientOption
@@ -60,7 +66,7 @@ func (f *ValueSource) Lookup() (string, bool) {
 
 	client, err := parametermanager.NewClient(ctx, opts...)
 	if err != nil {
-		return "", false
+		return "", fmt.Errorf("gcppm: create client: %w", err)
 	}
 	defer client.Close()
 
@@ -68,17 +74,17 @@ func (f *ValueSource) Lookup() (string, bool) {
 		Name: resourceName,
 	})
 	if err != nil {
-		return "", false
+		return "", fmt.Errorf("gcppm: render %q: %w", resourceName, err)
 	}
 
 	if len(resp.GetRenderedPayload()) > 0 {
-		return string(resp.GetRenderedPayload()), true
+		return string(resp.GetRenderedPayload()), nil
 	}
 	if resp.GetPayload() != nil {
-		return string(resp.GetPayload().GetData()), true
+		return string(resp.GetPayload().GetData()), nil
 	}
 
-	return "", true
+	return "", nil
 }
 
 // String returns a string representation of the ValueSource.

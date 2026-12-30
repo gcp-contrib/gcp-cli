@@ -180,6 +180,29 @@ var _ = Describe("ValueSource", func() {
 			Expect(val).To(BeEmpty())
 		})
 
+		It("fetches the value, or the error that stopped it", func(ctx SpecContext) {
+			val, err := gcppm.Parameter("bare-param", newClientOpts()...).Fetch(ctx)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(val).To(Equal("bare-val"))
+
+			val, err = gcppm.Parameter("does-not-exist", newClientOpts()...).Fetch(ctx)
+			Expect(status.Code(err)).To(Equal(codes.NotFound))
+			Expect(err).To(MatchError(ContainSubstring("does-not-exist")))
+			Expect(val).To(BeEmpty())
+
+			_, err = gcppm.Parameter("projects//parameters/foo", newClientOpts()...).Fetch(ctx)
+			Expect(err).To(MatchError(ContainSubstring("gcppm: ")))
+		})
+
+		It("stops fetching when the context is done", func(ctx SpecContext) {
+			canceled, cancel := context.WithCancel(ctx)
+			cancel()
+
+			_, err := gcppm.Parameter("bare-param", newClientOpts()...).Fetch(canceled)
+			Expect(err).To(HaveOccurred())
+			Expect(status.Code(err)).To(Equal(codes.Canceled))
+		})
+
 		It("populates a urfave/cli/v3 flag via ValueSourceChain", func() {
 			var resolved string
 			cmd := &cli.Command{
