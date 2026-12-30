@@ -18,6 +18,11 @@ type Config struct {
 	LogLevel string `json:"log_level"`
 }
 
+// Fetcher is a value source that takes a context and says why a read failed.
+type Fetcher interface {
+	Fetch(ctx context.Context) (string, error)
+}
+
 func main() {
 	cmd := &cli.Command{
 		Flags: []cli.Flag{
@@ -61,7 +66,7 @@ func poll(ctx context.Context, cmd *cli.Command, current *atomic.Pointer[Config]
 				if !ok {
 					continue
 				}
-				raw, ok := sf.Sources.Lookup()
+				raw, ok := lookup(ctx, sf.Sources)
 				if !ok {
 					continue
 				}
@@ -74,4 +79,34 @@ func poll(ctx context.Context, cmd *cli.Command, current *atomic.Pointer[Config]
 			}
 		}
 	}
+}
+
+// lookup returns the value of the first source that has one, as the chain's own
+// Lookup does. A source that is a Fetcher is given a time limit, and its error
+// is logged.
+func lookup(ctx context.Context, sources cli.ValueSourceChain) (string, bool) {
+	for _, source := range sources.Chain {
+		fetcher, ok := source.(Fetcher)
+		if !ok {
+			if value, ok := source.Lookup(); ok {
+				return value, true
+			}
+			continue
+		}
+
+		value, err := fetch(ctx, fetcher)
+		if err != nil {
+			log.Printf("fetch %s: %v", source, err)
+			continue
+		}
+		return value, true
+	}
+	return "", false
+}
+
+func fetch(ctx context.Context, fetcher Fetcher) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+
+	return fetcher.Fetch(ctx)
 }

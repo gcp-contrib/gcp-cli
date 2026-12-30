@@ -55,11 +55,11 @@ For detailed examples, smart resource path formats, fallbacks, and configuring t
 
 ## Auto-Polling GCS Config
 
-Value sources are fetched once, at flag-parsing time. If your Cloud Storage object holds dynamic configuration that should be reloaded without restarting the process, run a goroutine that ranges over `cmd.Flags`, casts each entry to `*cli.StringFlag`, and re-invokes its source chain via `Sources.Lookup()`. The polled JSON is unmarshaled into a `Config` value and published through `atomic.Pointer[Config]`, so readers see a consistent snapshot without locks. Polling stops when the action's context is cancelled.
+Value sources are fetched once, at flag-parsing time. If your Cloud Storage object holds dynamic configuration that should be reloaded without restarting the process, run a goroutine that ranges over `cmd.Flags`, casts each entry to `*cli.StringFlag`, and reads its sources again. A source with a `Fetch` method, as every one in this module has, is read with a time limit, and its error is logged; any other, such as an environment variable, is read with `Lookup()`. The polled JSON is unmarshaled into a `Config` value and published through `atomic.Pointer[Config]`, so readers see a consistent snapshot without locks. Polling stops when the action's context is cancelled.
 
 See the runnable [polling example](examples/polling/main.go) for the complete implementation.
 
-For multiple GCS-backed flags, key an `atomic.Pointer` per flag using `sf.Name`. The same pattern works with `gcppm` and `gcpsm` sources — each exposes a `Lookup()` method that is safe to call repeatedly.
+For multiple GCS-backed flags, key an `atomic.Pointer` per flag using `sf.Name`. The same pattern works with `gcppm` and `gcpsm` sources — each exposes a `Fetch()` method that is safe to call repeatedly.
 
 ## Testing
 
