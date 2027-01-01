@@ -6,9 +6,9 @@ require (
 	cloud.google.com/go/parametermanager v1.3.0
 	cloud.google.com/go/secretmanager v1.26.0
 	cloud.google.com/go/storage v1.72.0
-	github.com/onsi/ginkgo/v2 v2.40.1
-	github.com/onsi/gomega v1.47.2
-	github.com/urfave/cli/v3 v3.16.1
+	github.com/onsi/ginkgo/v2 v2.41.1
+	github.com/onsi/gomega v1.47.7
+	github.com/urfave/cli/v3 v3.17.1
 	golang.org/x/oauth2 v0.38.0
 	google.golang.org/api v0.319.0
 	google.golang.org/grpc v1.86.0
@@ -97,7 +97,7 @@ require (
 	github.com/google/go-github/v88 v88.0.0 // indirect
 	github.com/google/go-github/v90 v90.0.0 // indirect
 	github.com/google/go-querystring v1.2.0 // indirect
-	github.com/google/pprof v0.0.0-20261213200306-ca7c90aa472b // indirect
+	github.com/google/pprof v0.0.0-20261226191747-6a9d7e0fa8d5 // indirect
 	github.com/google/s2a-go v0.1.11 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/googleapis/enterprise-certificate-proxy v0.3.26 // indirect
